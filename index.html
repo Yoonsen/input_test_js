@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Query Parser Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .input-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+
+        .input-container {
+            position: relative;
+        }
+
+        .query-input {
+            width: 100%;
+            padding: 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .query-input:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        .parse-button {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .parse-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(79, 172, 254, 0.3);
+        }
+
+        .parse-button:active {
+            transform: translateY(0);
+        }
+
+        .parse-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .output-section {
+            margin-top: 30px;
+        }
+
+        .output-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+
+        .output-container {
+            position: relative;
+        }
+
+        .json-output {
+            width: 100%;
+            padding: 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 0.9rem;
+            background: #f8f9fa;
+            min-height: 200px;
+            white-space: pre-wrap;
+            overflow-x: auto;
+        }
+
+        .copy-button {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .copy-button:hover {
+            background: #218838;
+        }
+
+        .examples-section {
+            margin-top: 40px;
+            padding: 30px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+
+        .examples-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .example-queries {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+        }
+
+        .example-query {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e1e5e9;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .example-query:hover {
+            border-color: #4facfe;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .example-query .language {
+            font-size: 0.8rem;
+            color: #666;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .example-query .text {
+            font-size: 0.9rem;
+            color: #333;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4facfe;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border: 1px solid #f5c6cb;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border: 1px solid #c3e6cb;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+            
+            .example-queries {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Query Parser</h1>
+            <p>Transform natural language queries into structured JSON</p>
+        </div>
+
+        <div class="main-content">
+            <div class="input-section">
+                <h2>📝 Enter Your Query</h2>
+                <div class="input-container">
+                    <textarea 
+                        id="queryInput" 
+                        class="query-input" 
+                        placeholder="Try: 'books from 1960 to 1970 by Stephen King about horror' or 'bøker fra 1960 til 1970 skrevet av Bjørneboe om hester'"
+                    ></textarea>
+                </div>
+                <button id="parseButton" class="parse-button">
+                    <span>🚀</span>
+                    Parse Query
+                </button>
+                <div id="loading" class="loading">
+                    <div class="spinner"></div>
+                    Parsing your query...
+                </div>
+                <div id="message"></div>
+            </div>
+
+            <div class="output-section">
+                <h2>📊 Structured JSON Output</h2>
+                <div class="output-container">
+                    <button id="copyButton" class="copy-button" style="display: none;">📋 Copy</button>
+                    <pre id="jsonOutput" class="json-output">Enter a query above and click "Parse Query" to see the structured JSON output here...</pre>
+                </div>
+            </div>
+
+            <div class="examples-section">
+                <h2>💡 Example Queries</h2>
+                <div class="example-queries">
+                    <div class="example-query" data-query="books from 1960 to 1970 by Stephen King about horror">
+                        <div class="language">English</div>
+                        <div class="text">books from 1960 to 1970 by Stephen King about horror</div>
+                    </div>
+                    <div class="example-query" data-query="bøker fra 1960 til 1970 skrevet av Bjørneboe om hester">
+                        <div class="language">Norwegian</div>
+                        <div class="text">bøker fra 1960 til 1970 skrevet av Bjørneboe om hester</div>
+                    </div>
+                    <div class="example-query" data-query="articles from 2020 about artificial intelligence">
+                        <div class="language">English</div>
+                        <div class="text">articles from 2020 about artificial intelligence</div>
+                    </div>
+                    <div class="example-query" data-query="artikler fra 2020 om kunstig intelligens">
+                        <div class="language">Norwegian</div>
+                        <div class="text">artikler fra 2020 om kunstig intelligens</div>
+                    </div>
+                    <div class="example-query" data-query="books by Agatha Christie from 1920 to 1940 about mysteries">
+                        <div class="language">English</div>
+                        <div class="text">books by Agatha Christie from 1920 to 1940 about mysteries</div>
+                    </div>
+                    <div class="example-query" data-query="dokumenter fra 1995 til 2000 av Einstein om fysikk">
+                        <div class="language">Norwegian</div>
+                        <div class="text">dokumenter fra 1995 til 2000 av Einstein om fysikk</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Import the parser (we'll need to create a browser-compatible version)
+        import QueryParser from './queryParser.js';
+
+        class QueryParserUI {
+            constructor() {
+                this.parser = new QueryParser();
+                this.initializeElements();
+                this.bindEvents();
+            }
+
+            initializeElements() {
+                this.queryInput = document.getElementById('queryInput');
+                this.parseButton = document.getElementById('parseButton');
+                this.jsonOutput = document.getElementById('jsonOutput');
+                this.copyButton = document.getElementById('copyButton');
+                this.loading = document.getElementById('loading');
+                this.message = document.getElementById('message');
+                this.exampleQueries = document.querySelectorAll('.example-query');
+            }
+
+            bindEvents() {
+                this.parseButton.addEventListener('click', () => this.parseQuery());
+                this.copyButton.addEventListener('click', () => this.copyToClipboard());
+                
+                // Enter key to parse
+                this.queryInput.addEventListener('keydown', (e) => {
+                    if (e.ctrlKey && e.key === 'Enter') {
+                        this.parseQuery();
+                    }
+                });
+
+                // Example query clicks
+                this.exampleQueries.forEach(example => {
+                    example.addEventListener('click', () => {
+                        const query = example.dataset.query;
+                        this.queryInput.value = query;
+                        this.parseQuery();
+                    });
+                });
+            }
+
+            async parseQuery() {
+                const query = this.queryInput.value.trim();
+                
+                if (!query) {
+                    this.showMessage('Please enter a query to parse.', 'error');
+                    return;
+                }
+
+                this.setLoading(true);
+                this.clearMessage();
+
+                try {
+                    // Simulate a small delay for better UX
+                    await new Promise(resolve => setTimeout(resolve, 300));
+                    
+                    const result = this.parser.parse(query);
+                    this.displayResult(result);
+                    this.showMessage('Query parsed successfully!', 'success');
+                } catch (error) {
+                    this.showMessage(`Error parsing query: ${error.message}`, 'error');
+                    this.jsonOutput.textContent = 'Error occurred while parsing the query.';
+                } finally {
+                    this.setLoading(false);
+                }
+            }
+
+            displayResult(result) {
+                const formattedJson = JSON.stringify(result, null, 2);
+                this.jsonOutput.textContent = formattedJson;
+                this.copyButton.style.display = 'block';
+            }
+
+            async copyToClipboard() {
+                try {
+                    await navigator.clipboard.writeText(this.jsonOutput.textContent);
+                    this.showMessage('JSON copied to clipboard!', 'success');
+                } catch (error) {
+                    this.showMessage('Failed to copy to clipboard', 'error');
+                }
+            }
+
+            setLoading(loading) {
+                this.parseButton.disabled = loading;
+                this.loading.style.display = loading ? 'block' : 'none';
+            }
+
+            showMessage(text, type) {
+                this.message.innerHTML = `<div class="${type}">${text}</div>`;
+                setTimeout(() => {
+                    this.message.innerHTML = '';
+                }, 3000);
+            }
+
+            clearMessage() {
+                this.message.innerHTML = '';
+            }
+        }
+
+        // Initialize the UI when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new QueryParserUI();
+        });
+    </script>
+</body>
+</html>
